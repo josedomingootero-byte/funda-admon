@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuestionario de Teoría Organizacional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex items-center justify-center p-4">
+
+    <!-- Contenedor Principal -->
+    <div id="app-container" class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
+        
+        <!-- Pantalla de Inicio -->
+        <div id="start-screen" class="p-8 md:p-12 text-center">
+            <div class="w-20 h-20 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <h1 class="text-3xl font-extrabold text-slate-800 mb-4">Teoría de las Organizaciones</h1>
+            <p class="text-slate-500 mb-8 max-w-md mx-auto">Evaluación interactiva sobre sistemas, propósitos y dinámica organizacional.</p>
+            
+            <div class="grid grid-cols-2 gap-4 mb-8 text-left">
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <p class="text-xs text-slate-400 font-bold uppercase mb-1">Preguntas</p>
+                    <p class="font-bold text-slate-700 text-lg">10 Mixtas</p>
+                </div>
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <p class="text-xs text-slate-400 font-bold uppercase mb-1">Mínimo</p>
+                    <p class="font-bold text-slate-700 text-lg">70% Score</p>
+                </div>
+            </div>
+
+            <button onclick="quizEngine.start()" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-200 transition-all active:scale-95">
+                Comenzar Evaluación
+            </button>
+        </div>
+
+        <!-- Pantalla de Cuestionario (Oculta por defecto) -->
+        <div id="quiz-screen" class="hidden">
+            <div class="p-6 bg-white border-b border-slate-50">
+                <div class="flex justify-between items-center">
+                    <span id="question-counter" class="text-xs font-bold uppercase tracking-wider text-slate-400">Pregunta 1 de 10</span>
+                    <div id="progress-dots" class="flex gap-1"></div>
+                </div>
+            </div>
+            <div class="p-8 md:p-10 fade-in">
+                <h2 id="question-text" class="text-xl md:text-2xl font-bold text-slate-800 mb-8 leading-tight">Cargando pregunta...</h2>
+                <div id="options-container" class="space-y-3"></div>
+                <div id="fill-container" class="hidden space-y-4">
+                    <input type="text" id="fill-input" placeholder="Escribe tu respuesta aquí..." class="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-indigo-500 transition-all font-medium text-lg">
+                    <button onclick="quizEngine.next()" class="w-full py-4 bg-slate-800 text-white font-bold rounded-2xl hover:bg-slate-900 transition-all flex items-center justify-center gap-2">
+                        Siguiente 
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pantalla de Resultados (Oculta por defecto) -->
+        <div id="result-screen" class="hidden p-8 md:p-12 text-center fade-in">
+            <div id="result-icon" class="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl text-white"></div>
+            <h2 id="result-title" class="text-3xl font-black mb-2">¡Resultado!</h2>
+            <p id="result-score" class="text-slate-500 mb-8 font-medium">Has obtenido un puntaje de 0%</p>
+
+            <div class="flex flex-col gap-3 mb-10">
+                <div class="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <span class="text-xs text-slate-400 font-bold uppercase">Estado</span>
+                    <span id="result-status-badge" class="font-black px-4 py-1 rounded-full text-xs text-white"></span>
+                </div>
+                <div class="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <span class="text-xs text-slate-400 font-bold uppercase">Intentos restantes</span>
+                    <span id="attempts-left" class="font-black text-slate-800"></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button onclick="quizEngine.showReview()" class="w-full py-4 bg-white border-2 border-slate-200 text-slate-700 font-bold rounded-2xl hover:bg-slate-50 transition-all">
+                    Ver Feedback
+                </button>
+                <button id="retry-btn" onclick="quizEngine.start()" class="w-full py-4 bg-indigo-600 text-white font-bold rounded-2xl shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-all">
+                    Reintentar
+                </button>
+                <button id="start-btn" onclick="location.reload()" class="hidden w-full py-4 bg-slate-800 text-white font-bold rounded-2xl hover:bg-slate-900 transition-all">
+                    Volver al Inicio
+                </button>
+            </div>
+        </div>
+
+        <!-- Pantalla de Revisión (Oculta por defecto) -->
+        <div id="review-screen" class="hidden p-6 md:p-10 fade-in h-[80vh] flex flex-col">
+            <div class="flex items-center justify-between mb-8">
+                <h2 class="text-2xl font-bold text-slate-800">Revisión Detallada</h2>
+                <button onclick="quizEngine.hideReview()" class="text-slate-400 hover:text-slate-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+                </button>
+            </div>
+            <div id="review-content" class="flex-1 overflow-y-auto pr-4 custom-scrollbar space-y-8"></div>
+        </div>
+    </div>
+
+    <!-- Script de Lógica -->
+    <script>
+        const rawQuestions = [
+            { id: 1, tipo: 'SM', enunciado: '¿Cuál de las siguientes NO es una razón de existencia de las organizaciones?', opciones: ['Social', 'Material', 'Política', 'Sinergia'], correcta: 'Política', feedback: 'Las organizaciones existen por razones sociales, materiales y de sinergia. La política es un proceso interno posterior.', referencia: 'Admin Cap 1' },
+            { id: 2, tipo: 'SM', enunciado: 'La retroalimentación que reduce la producción cuando hay exceso de inventario se llama:', opciones: ['Positiva', 'Negativa', 'Homeostasis', 'Input'], correcta: 'Negativa', feedback: 'La retroalimentación negativa busca estabilizar el sistema reduciendo desviaciones.', referencia: 'TGS' },
+            { id: 3, tipo: 'FV', enunciado: 'La misión responde a la pregunta: ¿Quiénes somos?', opciones: ['Verdadero', 'Falso'], correcta: 'Verdadero', feedback: 'La misión define la identidad y propósito actual.', referencia: 'Planeación' },
+            { id: 4, tipo: 'SM', enunciado: '¿Cuál es el proceso de transformar entradas en salidas?', opciones: ['Entropía', 'Procesamiento', 'Salida', 'Caja Negra'], correcta: 'Procesamiento', feedback: 'El procesamiento es la fase de transformación de valor.', referencia: 'Sistemas' },
+            { id: 5, tipo: 'SM', enunciado: 'El concepto de que el "todo es más que la suma de sus partes":', opciones: ['Homeostasis', 'Sinergia', 'Entropía', 'Equifinalidad'], correcta: 'Sinergia', feedback: 'La sinergia genera resultados superiores mediante la colaboración.', referencia: 'TGS' },
+            { id: 6, tipo: 'SM', enunciado: 'Una organización se considera un sistema:', opciones: ['Cerrado', 'Abierto', 'Aislado', 'Estático'], correcta: 'Abierto', feedback: 'Interactúan constantemente con su entorno intercambiando energía.', referencia: 'Sistemas' },
+            { id: 7, tipo: 'FV', enunciado: 'La visión se enfoca principalmente en el pasado de la organización.', opciones: ['Verdadero', 'Falso'], correcta: 'Falso', feedback: 'La visión mira hacia el futuro aspiracional.', referencia: 'Planeación' },
+            { id: 8, tipo: 'FV', enunciado: 'La negentropía ayuda a mantener el orden del sistema.', opciones: ['Verdadero', 'Falso'], correcta: 'Verdadero', feedback: 'Es la fuerza que importa energía para combatir el caos.', referencia: 'Cibernética' },
+            { id: 9, tipo: 'Completar', enunciado: 'El elemento que ingresa al sistema para ser procesado se denomina:', correcta: 'entrada', feedback: 'Las entradas o inputs son el combustible del proceso.', referencia: 'TGS' },
+            { id: 10, tipo: 'Completar', enunciado: 'La ________ es la tendencia de los sistemas a desgastarse o desintegrarse.', correcta: 'entropia', feedback: 'La entropía es el desorden natural de los sistemas.', referencia: 'Termodinámica' }
+        ];
+
+        const quizEngine = {
+            questions: [],
+            currentIndex: 0,
+            userAnswers: {},
+            attempts: 2,
+            score: 0,
+            passScore: 70,
+
+            shuffle(array) {
+                return array.sort(() => Math.random() - 0.5);
+            },
+
+            start() {
+                this.questions = this.shuffle([...rawQuestions]).map(q => {
+                    if (q.tipo === 'SM') q.opciones = this.shuffle([...q.opciones]);
+                    return q;
+                });
+                this.currentIndex = 0;
+                this.userAnswers = {};
+                this.showScreen('quiz-screen');
+                this.renderQuestion();
+                this.renderProgress();
+            },
+
+            showScreen(id) {
+                ['start-screen', 'quiz-screen', 'result-screen', 'review-screen'].forEach(s => {
+                    document.getElementById(s).classList.add('hidden');
+                });
+                document.getElementById(id).classList.remove('hidden');
+            },
+
+            renderProgress() {
+                const container = document.getElementById('progress-dots');
+                container.innerHTML = '';
+                this.questions.forEach((_, i) => {
+                    const dot = document.createElement('div');
+                    dot.className = `h-1.5 w-4 rounded-full transition-all duration-300 ${i <= this.currentIndex ? 'bg-indigo-500' : 'bg-slate-200'}`;
+                    container.appendChild(dot);
+                });
+                document.getElementById('question-counter').innerText = `Pregunta ${this.currentIndex + 1} de ${this.questions.length}`;
+            },
+
+            renderQuestion() {
+                const q = this.questions[this.currentIndex];
+                document.getElementById('question-text').innerText = q.enunciado;
+                const optionsCont = document.getElementById('options-container');
+                const fillCont = document.getElementById('fill-container');
+                optionsCont.innerHTML = '';
+                fillCont.classList.add('hidden');
+
+                if (q.tipo === 'SM' || q.tipo === 'FV') {
+                    optionsCont.classList.remove('hidden');
+                    q.opciones.forEach((opt, idx) => {
+                        const btn = document.createElement('button');
+                        btn.className = "w-full flex items-center p-4 rounded-2xl border-2 border-slate-100 hover:border-indigo-200 hover:bg-slate-50 transition-all text-left text-slate-600 font-medium group";
+                        btn.innerHTML = `
+                            <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-400 group-hover:bg-indigo-100 group-hover:text-indigo-500 flex items-center justify-center mr-4 text-sm font-bold">${String.fromCharCode(65+idx)}</span>
+                            ${opt}
+                        `;
+                        btn.onclick = () => this.handleAnswer(opt);
+                        optionsCont.appendChild(btn);
+                    });
+                } else {
+                    optionsCont.classList.add('hidden');
+                    fillCont.classList.remove('hidden');
+                    document.getElementById('fill-input').value = '';
+                    document.getElementById('fill-input').focus();
+                }
+            },
+
+            handleAnswer(ans) {
+                const q = this.questions[this.currentIndex];
+                this.userAnswers[q.id] = ans;
+                
+                setTimeout(() => {
+                    if (this.currentIndex < this.questions.length - 1) {
+                        this.currentIndex++;
+                        this.renderQuestion();
+                        this.renderProgress();
+                    } else {
+                        this.finish();
+                    }
+                }, 300);
+            },
+
+            next() {
+                const val = document.getElementById('fill-input').value.trim();
+                if (!val) return;
+                this.handleAnswer(val.toLowerCase());
+            },
+
+            finish() {
+                let correct = 0;
+                this.questions.forEach(q => {
+                    const userAns = this.userAnswers[q.id];
+                    if (q.tipo === 'Completar') {
+                        if (userAns && userAns.includes(q.correcta.toLowerCase())) correct++;
+                    } else {
+                        if (userAns === q.correcta) correct++;
+                    }
+                });
+
+                this.score = Math.round((correct / this.questions.length) * 100);
+                this.attempts--;
+                this.showResult();
+            },
+
+            showResult() {
+                this.showScreen('result-screen');
+                const passed = this.score >= this.passScore;
+                
+                const icon = document.getElementById('result-icon');
+                icon.className = `w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl ${passed ? 'bg-emerald-500' : 'bg-rose-500'}`;
+                icon.innerHTML = passed ? 
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>` :
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>`;
+
+                document.getElementById('result-title').innerText = passed ? '¡Excelente Trabajo!' : 'Puedes mejorar';
+                document.getElementById('result-score').innerText = `Has obtenido un puntaje de ${this.score}%`;
+                
+                const badge = document.getElementById('result-status-badge');
+                badge.innerText = passed ? 'APROBADO' : 'REPROBADO';
+                badge.className = `font-black px-4 py-1 rounded-full text-xs ${passed ? 'bg-emerald-500' : 'bg-rose-500'}`;
+                
+                document.getElementById('attempts-left').innerText = this.attempts;
+
+                const retryBtn = document.getElementById('retry-btn');
+                const startBtn = document.getElementById('start-btn');
+
+                if (this.attempts > 0 && !passed) {
+                    retryBtn.classList.remove('hidden');
+                    startBtn.classList.add('hidden');
+                } else {
+                    retryBtn.classList.add('hidden');
+                    startBtn.classList.remove('hidden');
+                }
+            },
+
+            showReview() {
+                this.showScreen('review-screen');
+                const cont = document.getElementById('review-content');
+                cont.innerHTML = '';
+
+                this.questions.forEach((q, idx) => {
+                    const isCorrect = q.tipo === 'Completar' ? 
+                        this.userAnswers[q.id]?.includes(q.correcta.toLowerCase()) :
+                        this.userAnswers[q.id] === q.correcta;
+
+                    const item = document.createElement('div');
+                    item.className = "border-b border-slate-100 pb-6 last:border-0 fade-in";
+                    item.innerHTML = `
+                        <div class="flex items-start gap-3 mb-3">
+                            <span class="${isCorrect ? 'text-emerald-500' : 'text-rose-500'} mt-1 shrink-0">
+                                ${isCorrect ? '<svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>' : '<svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>'}
+                            </span>
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Pregunta ${idx+1}</p>
+                                <p class="font-bold text-slate-800">${q.enunciado}</p>
+                            </div>
+                        </div>
+                        <div class="ml-8 space-y-2">
+                            <p class="text-xs font-medium text-slate-500">Tu respuesta: <span class="font-bold ${isCorrect ? 'text-emerald-600' : 'text-rose-600'}">${this.userAnswers[q.id] || '(Vacío)'}</span></p>
+                            ${!isCorrect ? `<p class="text-xs font-medium text-slate-500">Correcta: <span class="font-bold text-emerald-600 uppercase">${q.correcta}</span></p>` : ''}
+                            <div class="mt-3 p-4 bg-indigo-50/50 rounded-xl text-xs border-l-4 border-indigo-400">
+                                <p class="text-slate-600 italic">"${q.feedback}"</p>
+                                <p class="text-[9px] font-bold text-indigo-400 mt-2 uppercase">Ref: ${q.referencia}</p>
+                            </div>
+                        </div>
+                    `;
+                    cont.appendChild(item);
+                });
+            },
+
+            hideReview() {
+                this.showScreen('result-screen');
+            }
+        };
+
+        // Escuchar Enter en el input de texto
+        document.getElementById('fill-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') quizEngine.next();
+        });
+    </script>
+</body>
+</html>
